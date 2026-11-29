@@ -2,102 +2,102 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <link rel="icon" href="https://glitch.com/favicon.ico" />
-
-    <!-- 
-      This is an HTML comment
-      You can write text in a comment and the content won't be visible in the page
-    -->
-
-    <title>The web of ...</title>
-
-    <!-- Meta tags for SEO and social sharing -->
-    <link rel="canonical" href="https://glitch-hello-website.glitch.me/" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta
       name="description"
-      content="A simple website, built with Glitch. Remix it to get your own."
+      content="Explore web platform features available across selected browsers as of a target release date using MDN browser-compat-data."
     />
-    <meta name="robots" content="index,follow" />
-    <meta property="og:title" content="Hello World!" />
-    <meta property="og:type" content="article" />
-    <meta property="og:url" content="https://glitch-hello-website.glitch.me/" />
-    <meta
-      property="og:description"
-      content="A simple website, built with Glitch. Remix it to get your own."
+    <link
+      rel="icon"
+      href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🕸️</text></svg>"
     />
-    <meta
-      property="og:image"
-      content="https://cdn.glitch.com/605e2a51-d45f-4d87-a285-9410ad350515%2Fhello-website-social.png?v=1616712748147"
-    />
-    <meta name="twitter:card" content="summary" />
-
-    <!-- Import the webpage's stylesheet -->
+    <title>The Web Of ... | Browser Feature Availability</title>
     <link rel="stylesheet" href="/style.css" />
-
-    <!-- Import the webpage's javascript file -->
-    <script src="/script.js" defer></script>
+    <script type="module" src="/script.js"></script>
   </head>
   <body>
-    <!--
-      This is the body of the page
-      Look at the elements and see how they appear in the rendered page on the right
-      Each element is defined using tags, with < and > indicating where each one opens and closes
-      There are elements for sections of the page, images, text, and more
-      The elements include attributes referenced in the CSS for the page style
-    -->
-
-    <!-- The wrapper and content divs set margins and positioning -->
     <div class="wrapper">
-      <div class="content" role="main">
-        <!-- This is the start of content for our page -->
-        <h1 class="title">The Web Of ...</h1>
-
-        <input
-          type="date"
-          id="browsersBeforePicker"
-          for="browsersBeforePicker"
-        />
-
-        <fieldset id="versions">
-          <legend>
-            Browsers
-          </legend>
-          <div id="versionList"></div>
-        </fieldset>
-
-        <fieldset id="areas">
-          <legend>
-            Areas
-          </legend>
-          <label>API<input type="checkbox" value="api" name="areas"/></label>
-          <label>HTML<input type="checkbox" value="html" name="areas"/></label>
-          <label
-            >JS<input type="checkbox" value="javascript" name="areas"
-          /></label>
-          <label>CSS<input type="checkbox" value="css" name="areas"/></label>
-        </fieldset>
-
-        <!-- Instructions on using this project -->
-        <h3>
-          Feature Availability
-        </h3>
-        <div class="instructions">
-          <p>
-            What features are available to you when considering the selected
-            browsers from certain date.
+      <main class="content">
+        <header class="page-header">
+          <h1 class="title">The Web Of ...</h1>
+          <p class="subtitle">
+            Inspect which standards-track web features were supported across your chosen browsers on a given date.
           </p>
-          <div>
-            There are
-            <span id="featureCount"></span> features that are available in all of the
-            selected browsers that were usable on the chosen date.
+        </header>
+
+        <section class="controls" aria-label="Compatibility filters">
+          <div class="date-control">
+            <label for="browsersBeforePicker">Target release date</label>
+            <input type="date" id="browsersBeforePicker" name="date" />
+            <p id="dateStatus" class="field-hint" role="status" aria-live="polite"></p>
           </div>
 
-          <ul id="features"></ul>
-        </div>
-      </div>
+          <fieldset id="versions">
+            <legend>Browsers</legend>
+            <div class="fieldset-actions">
+              <button type="button" id="selectAllBrowsers" class="btn-secondary">Select all</button>
+              <button type="button" id="selectModernBrowsers" class="btn-secondary">Exclude IE</button>
+              <button type="button" id="clearBrowsers" class="btn-secondary">Clear all</button>
+            </div>
+            <div id="versionList" class="checkbox-grid"></div>
+          </fieldset>
+
+          <fieldset id="areas">
+            <legend>Areas</legend>
+            <div class="checkbox-grid">
+              <label for="area-api">
+                <input id="area-api" type="checkbox" value="api" name="areas" />
+                <span>API</span>
+              </label>
+              <label for="area-html">
+                <input id="area-html" type="checkbox" value="html" name="areas" />
+                <span>HTML</span>
+              </label>
+              <label for="area-javascript">
+                <input id="area-javascript" type="checkbox" value="javascript" name="areas" />
+                <span>JS</span>
+              </label>
+              <label for="area-css">
+                <input id="area-css" type="checkbox" value="css" name="areas" />
+                <span>CSS</span>
+              </label>
+            </div>
+          </fieldset>
+        </section>
+
+        <section class="results" aria-labelledby="availability-heading">
+          <h2 id="availability-heading">Feature Availability</h2>
+          <div class="instructions">
+            <p id="statusMessage" class="status-message" role="status" aria-live="polite">
+              Loading browser compatibility data...
+            </p>
+            <p id="summaryText" class="summary-text" hidden>
+              There are <strong id="featureCount">0</strong> features available in all selected browsers on the chosen date.
+            </p>
+
+            <div class="filter-control">
+              <label for="featureFilter">Filter matching features</label>
+              <input
+                type="search"
+                id="featureFilter"
+                name="featureFilter"
+                placeholder="e.g. css.properties.grid or fetch"
+                autocomplete="off"
+              />
+            </div>
+
+            <ul id="features" class="feature-list"></ul>
+            <button type="button" id="showAllFeatures" class="btn-secondary" hidden>Show all matching features</button>
+          </div>
+        </section>
+      </main>
     </div>
-    <!-- The footer holds our remix button — you can use it for structure or cut it out ✂ -->
-    <footer class="footer"></footer>
+
+    <footer class="footer">
+      <p>
+        Powered by
+        <a href="https://github.com/mdn/browser-compat-data" rel="noopener noreferrer">MDN browser-compat-data</a>.
+      </p>
+    </footer>
   </body>
 </html>

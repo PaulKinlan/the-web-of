@@ -1,180 +1,310 @@
-const standardTrackFilter = browserSupport => (status, support) => {
-  if (status.standard_track == true) {
-    return Object.entries(browserSupport).every(
-      ([browser, version]) => {
-        if (browser in support == false) return false; // It's not in the selected browser. Compat data doesn't exist.
-        if (support[browser].version_added === true) return true;
-        return parseFloat(support[browser].version_added) <= parseFloat(version)
-      }
-    );
-  }
-  return false;
+import {
+  buildMustSupport,
+  getFeaturesInBrowsers,
+  isBrowserTarget,
+  parseDateInput,
+  toISODateString,
+} from "./compat.js";
+
+const DEFAULT_RENDER_LIMIT = 250;
+const DATA_URLS = [
+  "/data.json",
+  "https://unpkg.com/@mdn/browser-compat-data/data.json",
+];
+
+let applicationState = {
+  data: null,
+  areas: {},
+  browsers: {},
+  date: null,
+  mustSupport: {},
+  filterText: "",
+  showAll: false,
+  loading: true,
+  error: null,
 };
 
-const onDateChanged = e => {
-  const { data, date, areas } = readState();
+const browserVersionNodes = new Map();
 
-  const newDate = new Date(e.target.value);
-  const mustSupport = browsersBefore(data.browsers, date);
+function updateState(partial) {
+  applicationState = { ...applicationState, ...partial };
+}
 
-  updateState({ date: newDate, mustSupport });
-
-  render();
-};
-
-const onAreaCheckChanged = e => {
-  const { areas } = readState();
-
-  areas[e.target.value] = e.target.checked;
-
-  updateState({ areas });
-  render();
-};
-
-const onBrowserCheckChanged = e => {
-  if (e.target.type != "checkbox") return e.preventDefault();
-  
-  const { data, browsers, date, mustSupport } = readState();
-  
-  browsers[e.target.value] = e.target.checked;
-  
-  if(e.target.checked == false) {
-    delete mustSupport[e.target.value];
-  }
-  else {
-    const releases = browsersBefore(data.browsers, date);
-    mustSupport[e.target.value] = releases[e.target.value];
-  }
-  
-  updateState({ browsers, mustSupport });
-  render();
-};
-
-onload = async () => {
-  const response = await fetch(
-    "https://unpkg.com/@mdn/browser-compat-data@3.3.7/data.json"
-  );
-  const data = await response.json();
-  const date = new Date;
-  
-  // Onload we must support all browsers.
-  const mustSupport = browsersBefore(data.browsers, date);
-  const browsers = {};
-  
-  Object.keys(mustSupport).forEach((k) => browsers[k] = true);
-
-  const browsersBeforePicker = document.getElementById("browsersBeforePicker");
-  browsersBeforePicker.onchange = onDateChanged;
-  browsersBeforePicker.valueAsDate = date;
-
-  const areaNodes = document.getElementsByName("areas");
-
-  for (let checkbox of areaNodes) {
-    checkbox.addEventListener("change", onAreaCheckChanged);
-  }
-  
-  const versions = document.getElementById("versions");
-  versions.addEventListener("change", onBrowserCheckChanged);
-  
-  updateState({ data , areas: {}, browsers, date, mustSupport});
-  render()
-};
-
-let applicationState = {};
-
-const updateState = state => {
-  applicationState = { ...applicationState, ...state };
-};
-
-const readState = () => {
+function readState() {
   return applicationState;
-};
+}
 
-const render = () => {
-  const { browsers = {}, mustSupport = {}, areas = {}, data } = readState();
+async function fetchCompatData() {
+  let lastError = null;
+  for (const url of DATA_URLS) {
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status} fetching ${url}`);
+      }
+      return await response.json();
+    } catch (error) {
+      lastError = error;
+    }
+  }
+  throw lastError ?? new Error("Unable to load browser compatibility data.");
+}
 
-  const features = document.getElementById("features");
+function createBrowserCheckboxes(data, browsers, mustSupport) {
   const versionList = document.getElementById("versionList");
-  const featureCountElement = document.getElementById("featureCount");
+  versionList.replaceChildren();
+  browserVersionNodes.clear();
 
-  let itemHTML = "";
-  let versionHTML = ""
-  
-  for (let [browser, checked] of Object.entries(browsers)) {
-    versionHTML += `<label><input type="checkbox" name="browserVersion" ${ (checked ? "checked" : "") } value="${browser}"> ${data.browsers[browser].name} ${browser in mustSupport ? mustSupport[browser] : ''} </label>`
+  const fragment = document.createDocumentFragment();
+  const entries = Object.entries(browsers).sort(([idA], [idB]) => {
+    const nameA = data.browsers[idA]?.name ?? idA;
+    const nameB = data.browsers[idB]?.name ?? idB;
+    return nameA.localeCompare(nameB);
+  });
+
+  for (const [browserId, checked] of entries) {
+    const label = document.createElement("label");
+    const checkbox = document.createElement("input");
+    const inputId = `browser-${browserId}`;
+    checkbox.type = "checkbox";
+    checkbox.name = "browserVersion";
+    checkbox.id = inputId;
+    checkbox.value = browserId;
+    checkbox.checked = checked;
+    label.htmlFor = inputId;
+
+    const nameSpan = document.createElement("span");
+    nameSpan.textContent = data.browsers[browserId]?.name ?? browserId;
+
+    const versionSpan = document.createElement("span");
+    versionSpan.className = "browser-version";
+    versionSpan.textContent = browserId in mustSupport ? `(${mustSupport[browserId]})` : "(n/a)";
+
+    label.append(checkbox, nameSpan, versionSpan);
+    fragment.append(label);
+    browserVersionNodes.set(browserId, { checkbox, versionSpan });
   }
-  
-  versionList.innerHTML = versionHTML;
 
-  let featureCount = 0;
-  for (let [api, compat] of getFeaturesInBrowsers(data, areas, mustSupport)) {
-    itemHTML += `<li>${api}</li>`;
-    featureCount ++;
+  versionList.append(fragment);
+}
+
+function syncBrowserCheckboxes(browsers, mustSupport) {
+  for (const [browserId, nodes] of browserVersionNodes.entries()) {
+    nodes.checkbox.checked = Boolean(browsers[browserId]);
+    nodes.versionSpan.textContent =
+      browserId in mustSupport
+        ? `(${mustSupport[browserId]})`
+        : browsers[browserId]
+          ? "(unreleased)"
+          : "";
   }
-  
-  features.innerHTML = itemHTML;
-  featureCountElement.innerText = featureCount;
-};
+}
 
-function* getFeaturesInBrowsers(data, areas, browserSupport) {
-  for (const [api, info] of featuresWith(
-    areas,
+function render() {
+  const {
     data,
-    standardTrackFilter(browserSupport)
-  )) {
-    yield [api, info];
+    browsers,
+    mustSupport,
+    areas,
+    filterText,
+    showAll,
+    loading,
+    error,
+  } = readState();
+
+  const statusMessage = document.getElementById("statusMessage");
+  const summaryText = document.getElementById("summaryText");
+  const featureCountElement = document.getElementById("featureCount");
+  const featuresList = document.getElementById("features");
+  const showAllButton = document.getElementById("showAllFeatures");
+
+  if (loading) {
+    statusMessage.hidden = false;
+    statusMessage.textContent = "Loading browser compatibility data...";
+    summaryText.hidden = true;
+    showAllButton.hidden = true;
+    featuresList.replaceChildren();
+    return;
+  }
+
+  if (error || !data) {
+    statusMessage.hidden = false;
+    statusMessage.textContent = `Error: ${error || "Compatibility data could not be loaded."}`;
+    summaryText.hidden = true;
+    showAllButton.hidden = true;
+    featuresList.replaceChildren();
+    return;
+  }
+
+  syncBrowserCheckboxes(browsers, mustSupport);
+
+  const selectedAreas = Object.values(areas).some(Boolean);
+  const selectedBrowsers = Object.keys(mustSupport).length > 0;
+
+  if (!selectedAreas || !selectedBrowsers) {
+    statusMessage.hidden = false;
+    statusMessage.textContent = !selectedBrowsers
+      ? "Select at least one browser with a release on or before the target date."
+      : "Select at least one area (API, HTML, JS, or CSS) to inspect features.";
+    summaryText.hidden = true;
+    showAllButton.hidden = true;
+    featuresList.replaceChildren();
+    return;
+  }
+
+  const normalizedFilter = filterText.trim().toLowerCase();
+  const matchingFeatures = [];
+  for (const [api] of getFeaturesInBrowsers(data, areas, mustSupport)) {
+    if (!normalizedFilter || api.toLowerCase().includes(normalizedFilter)) {
+      matchingFeatures.push(api);
+    }
+  }
+
+  statusMessage.hidden = true;
+  summaryText.hidden = false;
+  featureCountElement.textContent = String(matchingFeatures.length);
+
+  const limit = showAll ? matchingFeatures.length : DEFAULT_RENDER_LIMIT;
+  const visibleItems = matchingFeatures.slice(0, limit);
+
+  const fragment = document.createDocumentFragment();
+  for (const api of visibleItems) {
+    const li = document.createElement("li");
+    li.textContent = api;
+    fragment.append(li);
+  }
+  featuresList.replaceChildren(fragment);
+
+  const remaining = matchingFeatures.length - visibleItems.length;
+  if (remaining > 0) {
+    showAllButton.hidden = false;
+    showAllButton.textContent = `Show all ${matchingFeatures.length} matching features (${remaining} more)`;
+  } else {
+    showAllButton.hidden = true;
   }
 }
 
-const browsersBefore = (browsers, date) => {
-  const releases = {};
-  
-  delete browsers["nodejs"];
-  delete browsers["opera_android"];
-  
-  for (let [browser, browserData] of Object.entries(browsers)) {
-    for (let [release, releaseData] of Object.entries(
-      browserData.releases
-    ).sort((a, b) => parseFloat(a) - parseFloat(b))) {
-      let releaseDate = new Date(releaseData.release_date);
-      if (releaseDate < date) {
-        releases[browser] = release; // chrome: 57 was the last version before 'date'
-      }
-    }
+function onDateChanged(event) {
+  const { data, browsers } = readState();
+  const dateStatus = document.getElementById("dateStatus");
+  const parsed = parseDateInput(event.target.value);
+
+  if (!parsed) {
+    dateStatus.textContent = "Enter a valid date (YYYY-MM-DD).";
+    return;
   }
 
-  return releases;
-};
+  dateStatus.textContent = "";
+  const mustSupport = data ? buildMustSupport(data.browsers, browsers, parsed) : {};
+  updateState({ date: parsed, mustSupport, showAll: false });
+  render();
+}
 
-function* itterateFeatures(area, api) {
-  for (let [topLevelAPI, information] of Object.entries(api)) {
-    const namespaceAPI = `${area}.${topLevelAPI}`;
-    if (topLevelAPI.startsWith("__")) {
-      continue;
+function onAreaCheckChanged(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.type !== "checkbox") return;
+
+  const { areas } = readState();
+  updateState({
+    areas: { ...areas, [target.value]: target.checked },
+    showAll: false,
+  });
+  render();
+}
+
+function onBrowserCheckChanged(event) {
+  const target = event.target;
+  if (!(target instanceof HTMLInputElement) || target.type !== "checkbox") return;
+
+  const { data, browsers, date } = readState();
+  const nextBrowsers = { ...browsers, [target.value]: target.checked };
+  const mustSupport = data && date ? buildMustSupport(data.browsers, nextBrowsers, date) : {};
+  updateState({ browsers: nextBrowsers, mustSupport, showAll: false });
+  render();
+}
+
+function setBrowserSelection(predicate) {
+  const { data, browsers, date } = readState();
+  if (!data || !date) return;
+
+  const nextBrowsers = {};
+  for (const browserId of Object.keys(browsers)) {
+    nextBrowsers[browserId] = predicate(browserId);
+  }
+  const mustSupport = buildMustSupport(data.browsers, nextBrowsers, date);
+  updateState({ browsers: nextBrowsers, mustSupport, showAll: false });
+  render();
+}
+
+async function init() {
+  const browsersBeforePicker = document.getElementById("browsersBeforePicker");
+  const areaFieldset = document.getElementById("areas");
+  const versionFieldset = document.getElementById("versions");
+  const featureFilter = document.getElementById("featureFilter");
+  const showAllButton = document.getElementById("showAllFeatures");
+  const selectAllButton = document.getElementById("selectAllBrowsers");
+  const selectModernButton = document.getElementById("selectModernBrowsers");
+  const clearBrowsersButton = document.getElementById("clearBrowsers");
+
+  const today = parseDateInput(toISODateString(new Date()));
+  if (today) {
+    browsersBeforePicker.value = toISODateString(today);
+  }
+
+  browsersBeforePicker.addEventListener("change", onDateChanged);
+  areaFieldset.addEventListener("change", onAreaCheckChanged);
+  versionFieldset.addEventListener("change", onBrowserCheckChanged);
+  featureFilter.addEventListener("input", (event) => {
+    updateState({ filterText: event.target.value, showAll: false });
+    render();
+  });
+  showAllButton.addEventListener("click", () => {
+    updateState({ showAll: true });
+    render();
+  });
+  selectAllButton.addEventListener("click", () => setBrowserSelection(() => true));
+  selectModernButton.addEventListener("click", () =>
+    setBrowserSelection((browserId) => browserId !== "ie")
+  );
+  clearBrowsersButton.addEventListener("click", () => setBrowserSelection(() => false));
+
+  render();
+
+  try {
+    const data = await fetchCompatData();
+    const browsers = {};
+    for (const [browserId, browserData] of Object.entries(data.browsers || {})) {
+      if (isBrowserTarget(browserId, browserData)) {
+        browsers[browserId] = true;
+      }
     }
 
-    yield [namespaceAPI, information];
-    // Recurse
-    yield* itterateFeatures(namespaceAPI, information);
+    const activeDate = parseDateInput(browsersBeforePicker.value) ?? today;
+    const mustSupport = buildMustSupport(data.browsers, browsers, activeDate);
+
+    updateState({
+      data,
+      browsers,
+      date: activeDate,
+      mustSupport,
+      loading: false,
+      error: null,
+    });
+    createBrowserCheckboxes(data, browsers, mustSupport);
+    render();
+  } catch (error) {
+    updateState({
+      loading: false,
+      error: error instanceof Error ? error.message : String(error),
+    });
+    render();
   }
 }
 
-function* featuresWith(areas, data, filter) {
-  for (let [area, api] of Object.entries(data).filter(
-    ([key]) => key in areas && areas[key] == true
-  )) {
-    const features = itterateFeatures(area, api);
-    for (let [topLevelAPI, information] of features) {
-      // Get all the features. Check their support.
-      if ("__compat" in information == false) {
-        continue;
-      }
-      
-      const { status, support } = information.__compat;
-
-      if (filter(status, support)) {
-        yield [topLevelAPI, information];
-      }
-    }
+if (typeof document !== "undefined") {
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", init);
+  } else {
+    init();
   }
 }

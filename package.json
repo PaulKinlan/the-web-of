@@ -1,0 +1,19 @@
+{
+  "name": "the-web-of",
+  "version": "1.0.0",
+  "description": "Explore web platform features available across selected browsers by release date.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "dev": "node server.js",
+    "start": "node server.js",
+    "test": "node --test test/*.test.js"
+  },
+  "dependencies": {
+    "@mdn/browser-compat-data": "^6.0.29"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "license": "MIT"
+}

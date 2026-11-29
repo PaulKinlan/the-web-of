@@ -1,184 +1,248 @@
-/******************************************************************************
-START Glitch hello-app default styles
-
-The styles in this section do some minimal CSS resets, set default fonts and 
-colors, and handle the layout for our footer and "Remix on Glitch" button. If
-you're new to CSS they may seem a little complicated, but you can scroll down
-to this section's matching END comment to see page-specific styles.
-******************************************************************************/
-
-
-/* 
-  The style rules specify elements by type and by attributes such as class and ID
-  Each section indicates an element or elements, then lists the style properties to apply
-  See if you can cross-reference the rules in this file with the elements in index.html
-*/
-
-/* Our default values set as CSS variables */
 :root {
-  --color-bg: #69F7BE;
-  --color-text-main: #000000;
-  --color-primary: #FFFF00;
-  --wrapper-height: 87vh;
-  --image-max-width: 300px;
-  --image-margin: 3rem;
-  --font-family: "HK Grotesk";
-  --font-family-header: "HK Grotesk";
+  color-scheme: light dark;
+  --color-bg: light-dark(#69f7be, #0d1f1a);
+  --color-surface: light-dark(#ffffff, #142a24);
+  --color-surface-subtle: light-dark(#e9fff5, #1b3830);
+  --color-text-main: light-dark(#111827, #ecfdf5);
+  --color-text-muted: light-dark(#334155, #a7f3d0);
+  --color-accent: light-dark(#1d00b8, #7dd3fc);
+  --color-border: light-dark(#0f172a, #5eead4);
+  --color-focus: light-dark(#0b57d0, #fbbf24);
+  --font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 }
 
-/* Basic page style resets */
-* {
+*,
+*::before,
+*::after {
   box-sizing: border-box;
 }
+
 [hidden] {
   display: none !important;
 }
 
-/* Import fonts */
-@font-face {
-  font-family: HK Grotesk;
-  src: url("https://cdn.glitch.com/605e2a51-d45f-4d87-a285-9410ad350515%2FHKGrotesk-Regular.otf?v=1603136326027")
-    format("opentype");
-}
-@font-face {
-  font-family: HK Grotesk;
-  font-weight: bold;
-  src: url("https://cdn.glitch.com/605e2a51-d45f-4d87-a285-9410ad350515%2FHKGrotesk-Bold.otf?v=1603136323437")
-    format("opentype");
-}
-
-/* Our remix on glitch button */
-.btn--remix {
-  font-family: HK Grotesk;
-  padding: 0.75rem 1rem;
-  font-size: 1.1rem;
-  line-height: 1rem;
-  font-weight: 500;
-  height: 2.75rem;
-  align-items: center;
-  cursor: pointer;
-  background: #FFFFFF;
-  border: 1px solid #000000;
-  box-sizing: border-box;
-  border-radius: 4px;
-  text-decoration: none;
-  color: #000;
-  white-space: nowrap;
-  margin-left: auto;
-}
-.btn--remix img {
-  margin-right: 0.5rem;
-}
-.btn--remix:hover {
-  background-color: #D0FFF1;
-}
-
-/* Navigation grid */
-.footer {
-  display: flex;
-  justify-content: space-between;
-  margin: 1rem auto 0;
-  padding: 1rem 0 0.75rem 0;
-  width: 100%;
-  flex-wrap: wrap;
-  border-top: 4px solid #fff;
-}
-
-.footer a:not(.btn--remix):link,
-a:not(.btn--remix):visited {
-  font-family: HK Grotesk;
-  font-style: normal;
-  font-weight: normal;
-  font-size: 1.1rem;
-  color: #000;
-  text-decoration: none;
-  border-style: none;
-}
-.footer a:hover {
-  background: var(--color-primary);
-}
-
-.footer .links {
-  padding: 0.5rem 1rem 1.5rem;
-  white-space: nowrap;
-}
-
-.divider {
-  padding: 0 1rem;
-}
-/******************************************************************************
-END Glitch hello-app default styles
-******************************************************************************/
-
 body {
-  font-family: HK Grotesk;
+  margin: 0;
+  font-family: var(--font-family);
   background-color: var(--color-bg);
+  color: var(--color-text-main);
+  line-height: 1.5;
+  text-align: start;
 }
 
-/* Page structure */
 .wrapper {
-  min-height: var(--wrapper-height);
-  display: grid;
-  place-items: center;
-  margin: 0 1rem;
+  min-height: 100dvh;
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding-block: 2rem;
+  padding-inline: 1rem;
 }
+
 .content {
   display: flex;
   flex-direction: column;
-  align-items: center;
-  justify-content: center;
+  gap: 1.5rem;
 }
 
-/* Very light scaling for our illustration */
+.page-header {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
 .title {
-  color: #2800FF;
-  font-family: HK Grotesk;
-  font-style: normal;
-  font-weight: bold;
-  font-size: 100px;
-  line-height: 105%;
+  color: var(--color-accent);
+  font-weight: 800;
+  font-size: clamp(2.25rem, 6vw, 4.5rem);
+  line-height: 1.05;
   margin: 0;
 }
 
-/* Very light scaling for our illustration */
-.illustration {
-  max-width: 100%;
-  max-height: var(--image-max-width);
-  margin-top: var(--image-margin);
+.subtitle {
+  margin: 0;
+  max-inline-size: 65ch;
+  color: var(--color-text-main);
 }
 
-/* Instructions */
-.instructions {
-  margin: 1rem auto 0;
+.controls {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
-/* Button - Add it from the README instructions */
-button,
-input {
+.date-control,
+.filter-control {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  max-inline-size: 24rem;
+}
+
+label {
+  font-weight: 600;
+}
+
+fieldset {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  padding: 1rem;
+  margin: 0;
+}
+
+legend {
+  font-weight: 700;
+  padding-inline: 0.5rem;
+}
+
+.fieldset-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-block-end: 0.75rem;
+}
+
+.checkbox-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr));
+  gap: 0.5rem;
+}
+
+.checkbox-grid label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-block-size: 2.25rem;
+  padding-block: 0.25rem;
+  padding-inline: 0.5rem;
+  border-radius: 6px;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.checkbox-grid label:has(input:checked) {
+  background-color: var(--color-surface-subtle);
+}
+
+input[type="date"],
+input[type="search"] {
   font-family: inherit;
-  font-size: 100%;
-  background: #FFFFFF;
-  border: 1px solid #000000;
-  box-sizing: border-box;
-  border-radius: 4px;
-  padding: 0.5rem 1rem;
-  transition: 500ms;
+  font-size: 1rem;
+  min-block-size: 2.75rem;
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  border: 2px solid var(--color-border);
+  border-radius: 6px;
+  padding-block: 0.4rem;
+  padding-inline: 0.75rem;
 }
 
-/* Subheading */
-h2 {
-  color: #2800FF;
+input[type="checkbox"] {
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  flex-shrink: 0;
+  accent-color: var(--color-accent);
+  cursor: pointer;
 }
 
-/* Interactive image */
-.illustration:active {
-  transform: translateY(5px);
+button {
+  font-family: inherit;
+  font-size: 0.95rem;
+  font-weight: 600;
+  min-block-size: 2.5rem;
+  padding-block: 0.4rem;
+  padding-inline: 0.85rem;
+  background: var(--color-surface);
+  color: var(--color-text-main);
+  border: 2px solid var(--color-border);
+  border-radius: 6px;
+  cursor: pointer;
 }
 
-/* Button rotate
-- Toggling this class on and off will rotate it forward and back
-- The button transition property above determines the speed of rotation (500ms)
-*/
-.rotated {
-  transform: rotate(360deg);
+button:hover {
+  background: var(--color-surface-subtle);
+}
+
+:where(a:any-link, button, input):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.field-hint {
+  margin: 0;
+  min-block-size: 1.25em;
+  font-size: 0.9rem;
+  color: var(--color-text-muted);
+}
+
+.browser-version {
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.results {
+  background: var(--color-surface);
+  border: 2px solid var(--color-border);
+  border-radius: 8px;
+  padding: 1.25rem;
+}
+
+.results h2 {
+  margin-block-start: 0;
+  color: var(--color-accent);
+}
+
+.instructions {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.status-message,
+.summary-text {
+  margin: 0;
+}
+
+.feature-list {
+  margin: 0;
+  padding-inline-start: 1.5rem;
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
+  max-block-size: 32rem;
+  overflow-y: auto;
+}
+
+.feature-list li {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 1.5rem;
+  padding-block: 0.15rem;
+  overflow-wrap: anywhere;
+}
+
+.footer {
+  max-inline-size: 64rem;
+  margin-inline: auto;
+  padding: 1rem;
+  border-top: 2px solid var(--color-border);
+  text-align: center;
+}
+
+.footer a {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
+@media (pointer: coarse) {
+  input[type="checkbox"] {
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
 }
